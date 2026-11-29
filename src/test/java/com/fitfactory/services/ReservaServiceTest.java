@@ -35,6 +35,9 @@ public class ReservaServiceTest {
     @Mock
     private UsuarioRepository usuarioRepository;
 
+    @Mock
+    private NoShowPredictionService noShowPredictionService;
+
     @InjectMocks
     private ReservaService reservaService;
 
@@ -133,6 +136,7 @@ public class ReservaServiceTest {
         assertEquals("CONFIRMADA", response.getEstado());
         assertEquals("CONFIRMADA", reservaPrevia.getEstado());
         assertEquals(6, claseConCupos.getCuposOcupados());
+        verify(noShowPredictionService).predecirYGuardar(reservaPrevia);
         verify(reservaRepository).save(reservaPrevia);
     }
 
