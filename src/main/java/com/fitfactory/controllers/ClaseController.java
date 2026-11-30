@@ -1,6 +1,7 @@
 package com.fitfactory.controllers;
 
 import com.fitfactory.dto.request.ClaseRequest;
+import com.fitfactory.dto.response.ClaseNoShowResumenResponse;
 import com.fitfactory.dto.response.ClaseResponse;
 import com.fitfactory.security.services.UserDetailsImpl;
 import com.fitfactory.services.ClaseService;
@@ -50,5 +51,13 @@ public class ClaseController {
         UserDetailsImpl userDetails = (UserDetailsImpl) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
         ClaseResponse response = claseService.crearClase(request, userDetails.getId());
         return ResponseEntity.ok(response);
+    }
+
+    @Operation(summary = "Resumen de riesgo no-show por clase",
+            description = "Retorna inscritos confirmados y el conteo por riesgo para el panel administrativo.")
+    @GetMapping("/{claseId}/resumen-no-show")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<ClaseNoShowResumenResponse> obtenerResumenNoShow(@PathVariable Long claseId) {
+        return ResponseEntity.ok(claseService.obtenerResumenNoShow(claseId));
     }
 }

@@ -1,10 +1,13 @@
 package com.fitfactory.services;
 
 import com.fitfactory.dto.request.ClaseRequest;
+import com.fitfactory.dto.response.ClaseNoShowResumenResponse;
 import com.fitfactory.dto.response.ClaseResponse;
 import com.fitfactory.models.Clase;
+import com.fitfactory.models.PrediccionNoShow;
 import com.fitfactory.models.Usuario;
 import com.fitfactory.repositories.ClaseRepository;
+import com.fitfactory.repositories.PrediccionNoShowRepository;
 import com.fitfactory.repositories.ReservaRepository;
 import com.fitfactory.repositories.UsuarioRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,6 +28,8 @@ public class ClaseService {
     private UsuarioRepository usuarioRepository;
     @Autowired
     private ReservaRepository reservaRepository;
+    @Autowired
+    private PrediccionNoShowRepository prediccionNoShowRepository;
 
     public ClaseResponse crearClase(ClaseRequest request, Long entrenadorId) {
         Usuario entrenador = usuarioRepository.findById(entrenadorId)
@@ -47,6 +52,44 @@ public class ClaseService {
 
         claseRepository.save(clase);
         return mapToClaseResponse(clase, false);
+    }
+
+    public ClaseNoShowResumenResponse obtenerResumenNoShow(Long claseId) {
+        Clase clase = claseRepository.findById(claseId)
+                .orElseThrow(() -> new IllegalArgumentException("Clase no encontrada"));
+
+        long inscritos = reservaRepository.countByClase_IdAndEstado(claseId, "CONFIRMADA");
+        List<PrediccionNoShow> predicciones = prediccionNoShowRepository
+                .findLatestByClaseIdForConfirmedReservations(claseId);
+
+        long alto = predicciones.stream()
+                .filter(prediccion -> "ALTO".equals(prediccion.getNivelRiesgo()))
+                .count();
+        long medio = predicciones.stream()
+                .filter(prediccion -> "MEDIO".equals(prediccion.getNivelRiesgo()))
+                .count();
+        long bajo = predicciones.stream()
+                .filter(prediccion -> "BAJO".equals(prediccion.getNivelRiesgo()))
+                .count();
+        long fallback = predicciones.stream()
+                .filter(PrediccionNoShow::isFallback)
+                .count();
+        long pendientes = Math.max(0, inscritos - predicciones.size());
+
+        return ClaseNoShowResumenResponse.builder()
+                .claseId(clase.getId())
+                .tituloClase(clase.getTitulo())
+                .categoria(clase.getCategoria())
+                .fechaHoraInicio(clase.getFechaHoraInicio())
+                .cuposTotales(clase.getCuposTotales())
+                .inscritosConfirmados(inscritos)
+                .cuposDisponibles(Math.max(0, clase.getCuposTotales() - inscritos))
+                .faltasProbables(alto)
+                .riesgoMedio(medio)
+                .riesgoBajo(bajo)
+                .prediccionesFallback(fallback)
+                .prediccionesPendientes(pendientes)
+                .build();
     }
 
     public List<ClaseResponse> obtenerClasesSemana(LocalDateTime fechaInicio, LocalDateTime fechaFin, Long usuarioId) {

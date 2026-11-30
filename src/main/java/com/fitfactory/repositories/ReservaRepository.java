@@ -17,6 +17,8 @@ public interface ReservaRepository extends JpaRepository<Reserva, Long> {
 
     List<Reserva> findByClaseId(Long claseId);
 
+    long countByClase_IdAndEstado(Long claseId, String estado);
+
     Optional<Reserva> findByUsuarioIdAndClaseId(Long usuarioId, Long claseId);
 
     boolean existsByUsuarioIdAndClaseId(Long usuarioId, Long claseId);
