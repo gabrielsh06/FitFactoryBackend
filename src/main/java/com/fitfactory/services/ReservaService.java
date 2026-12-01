@@ -2,7 +2,6 @@ package com.fitfactory.services;
 
 import com.fitfactory.dto.response.ReservaResponse;
 import com.fitfactory.models.Clase;
-import com.fitfactory.models.PrediccionNoShow;
 import com.fitfactory.models.Reserva;
 import com.fitfactory.models.Usuario;
 import com.fitfactory.repositories.ClaseRepository;
@@ -94,7 +93,7 @@ public class ReservaService {
         reservaRepository.save(reserva);
     }
 
-    @Transactional
+    @Transactional(readOnly = true)
     public List<ReservaResponse> obtenerMisReservas(Long usuarioId) {
         return reservaRepository.findByUsuarioId(usuarioId).stream()
                 .map(this::mapToReservaResponse)
@@ -110,7 +109,7 @@ public class ReservaService {
      *
      * @param usuarioId ID extraído del JWT.
      */
-    @Transactional
+    @Transactional(readOnly = true)
     public Optional<ReservaResponse> obtenerProximaClase(Long usuarioId) {
         List<Reserva> proximas = reservaRepository
                 .findProximasReservasConfirmadas(usuarioId, LocalDateTime.now());
@@ -121,7 +120,6 @@ public class ReservaService {
     }
 
     private ReservaResponse mapToReservaResponse(Reserva reserva) {
-        PrediccionNoShow prediccion = noShowPredictionService.obtenerOCrear(reserva);
         return ReservaResponse.builder()
                 .id(reserva.getId())
                 .claseId(reserva.getClase().getId())
@@ -131,12 +129,6 @@ public class ReservaService {
                 .sala(reserva.getClase().getSala())
                 .estado(reserva.getEstado())
                 .fechaReserva(reserva.getFechaReserva())
-                .prediccionAsistio(prediccion != null ? prediccion.getPrediccionAsistio() : null)
-                .probNoshow(prediccion != null ? prediccion.getProbNoshow() : null)
-                .nivelRiesgo(prediccion != null ? prediccion.getNivelRiesgo() : null)
-                .versionModelo(prediccion != null ? prediccion.getVersionModelo() : null)
-                .fechaPrediccion(prediccion != null ? prediccion.getFechaPrediccion() : null)
-                .prediccionFallback(prediccion != null ? prediccion.isFallback() : null)
                 .build();
     }
 }

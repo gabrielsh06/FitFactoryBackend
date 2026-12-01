@@ -16,10 +16,4 @@ public class ReservaResponse {
     private String sala;
     private String estado;
     private LocalDateTime fechaReserva;
-    private Integer prediccionAsistio;
-    private Double probNoshow;
-    private String nivelRiesgo;
-    private String versionModelo;
-    private LocalDateTime fechaPrediccion;
-    private Boolean prediccionFallback;
 }

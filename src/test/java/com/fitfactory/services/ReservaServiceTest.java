@@ -291,6 +291,7 @@ public class ReservaServiceTest {
         assertEquals(1, misReservas.size());
         assertEquals(1L, misReservas.get(0).getId());
         assertEquals("CrossFit Matutino", misReservas.get(0).getTituloClase());
+        verifyNoInteractions(noShowPredictionService);
     }
 
     @Test

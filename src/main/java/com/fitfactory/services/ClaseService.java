@@ -2,9 +2,11 @@ package com.fitfactory.services;
 
 import com.fitfactory.dto.request.ClaseRequest;
 import com.fitfactory.dto.response.ClaseNoShowResumenResponse;
+import com.fitfactory.dto.response.ClienteNoShowDetalleResponse;
 import com.fitfactory.dto.response.ClaseResponse;
 import com.fitfactory.models.Clase;
 import com.fitfactory.models.PrediccionNoShow;
+import com.fitfactory.models.Reserva;
 import com.fitfactory.models.Usuario;
 import com.fitfactory.repositories.ClaseRepository;
 import com.fitfactory.repositories.PrediccionNoShowRepository;
@@ -16,7 +18,10 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Service
@@ -90,6 +95,38 @@ public class ClaseService {
                 .prediccionesFallback(fallback)
                 .prediccionesPendientes(pendientes)
                 .build();
+    }
+
+    public List<ClienteNoShowDetalleResponse> obtenerClientesNoShow(Long claseId) {
+        claseRepository.findById(claseId)
+                .orElseThrow(() -> new IllegalArgumentException("Clase no encontrada"));
+
+        List<Reserva> reservas = reservaRepository.findConfirmadasByClaseIdWithUsuario(claseId);
+        Map<Long, PrediccionNoShow> prediccionesPorReserva = prediccionNoShowRepository
+                .findLatestByClaseIdForConfirmedReservations(claseId)
+                .stream()
+                .collect(Collectors.toMap(
+                        prediccion -> prediccion.getReserva().getId(),
+                        Function.identity()
+                ));
+
+        return reservas.stream()
+                .map(reserva -> {
+                    PrediccionNoShow prediccion = prediccionesPorReserva.get(reserva.getId());
+                    return ClienteNoShowDetalleResponse.builder()
+                            .reservaId(reserva.getId())
+                            .nombreCliente(reserva.getUsuario().getNombre())
+                            .probNoshow(prediccion != null ? prediccion.getProbNoshow() : null)
+                            .nivelRiesgo(prediccion != null ? prediccion.getNivelRiesgo() : null)
+                            .prediccionFallback(prediccion != null ? prediccion.isFallback() : null)
+                            .fechaPrediccion(prediccion != null ? prediccion.getFechaPrediccion() : null)
+                            .build();
+                })
+                .sorted(Comparator.comparing(
+                        ClienteNoShowDetalleResponse::getNombreCliente,
+                        String.CASE_INSENSITIVE_ORDER
+                ))
+                .collect(Collectors.toList());
     }
 
     public List<ClaseResponse> obtenerClasesSemana(LocalDateTime fechaInicio, LocalDateTime fechaFin, Long usuarioId) {

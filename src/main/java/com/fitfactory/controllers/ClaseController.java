@@ -2,6 +2,7 @@ package com.fitfactory.controllers;
 
 import com.fitfactory.dto.request.ClaseRequest;
 import com.fitfactory.dto.response.ClaseNoShowResumenResponse;
+import com.fitfactory.dto.response.ClienteNoShowDetalleResponse;
 import com.fitfactory.dto.response.ClaseResponse;
 import com.fitfactory.security.services.UserDetailsImpl;
 import com.fitfactory.services.ClaseService;
@@ -20,6 +21,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Tag(name = "Clases", description = "Gestión del catálogo y programación de clases grupales")
 @CrossOrigin(origins = "*", maxAge = 3600)
@@ -59,5 +61,13 @@ public class ClaseController {
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ClaseNoShowResumenResponse> obtenerResumenNoShow(@PathVariable Long claseId) {
         return ResponseEntity.ok(claseService.obtenerResumenNoShow(claseId));
+    }
+
+    @Operation(summary = "Clientes y riesgo no-show por clase",
+            description = "Retorna los clientes confirmados y su predicción de riesgo para el panel administrativo.")
+    @GetMapping("/{claseId}/clientes-no-show")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<List<ClienteNoShowDetalleResponse>> obtenerClientesNoShow(@PathVariable Long claseId) {
+        return ResponseEntity.ok(claseService.obtenerClientesNoShow(claseId));
     }
 }

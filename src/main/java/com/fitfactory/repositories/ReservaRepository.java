@@ -17,6 +17,10 @@ public interface ReservaRepository extends JpaRepository<Reserva, Long> {
 
     List<Reserva> findByClaseId(Long claseId);
 
+    @Query("SELECT r FROM Reserva r JOIN FETCH r.usuario " +
+           "WHERE r.clase.id = :claseId AND r.estado = 'CONFIRMADA'")
+    List<Reserva> findConfirmadasByClaseIdWithUsuario(@Param("claseId") Long claseId);
+
     long countByClase_IdAndEstado(Long claseId, String estado);
 
     Optional<Reserva> findByUsuarioIdAndClaseId(Long usuarioId, Long claseId);
