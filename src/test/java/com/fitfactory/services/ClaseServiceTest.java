@@ -1,5 +1,6 @@
 package com.fitfactory.services;
 
+import com.fitfactory.dto.request.ClaseRequest;
 import com.fitfactory.dto.response.ClaseNoShowResumenResponse;
 import com.fitfactory.dto.response.ClienteNoShowDetalleResponse;
 import com.fitfactory.models.Clase;
@@ -23,7 +24,10 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -43,6 +47,92 @@ class ClaseServiceTest {
 
     @InjectMocks
     private ClaseService claseService;
+
+    @Test
+    void actualizaClaseSinReservasConfirmadas() {
+        Usuario entrenador = Usuario.builder().id(1L).nombre("Entrenador").build();
+        Clase clase = Clase.builder()
+                .id(20L)
+                .titulo("Yoga")
+                .categoria("Mente")
+                .fechaHoraInicio(LocalDateTime.now().plusDays(2))
+                .fechaHoraFin(LocalDateTime.now().plusDays(2).plusHours(1))
+                .sala("Sala A")
+                .cuposTotales(10)
+                .cuposOcupados(0)
+                .entrenador(entrenador)
+                .build();
+        ClaseRequest request = new ClaseRequest();
+        request.setTitulo("Yoga avanzado");
+        request.setCategoria("Mente");
+        request.setFechaHoraInicio(LocalDateTime.now().plusDays(3).withHour(13).withMinute(30));
+        request.setFechaHoraFin(LocalDateTime.now().plusDays(3).withHour(14).withMinute(30));
+        request.setSala("Sala B");
+        request.setCuposTotales(12);
+
+        when(claseRepository.findById(20L)).thenReturn(Optional.of(clase));
+        when(reservaRepository.countByClase_IdAndEstado(20L, "CONFIRMADA")).thenReturn(0L);
+
+        var response = claseService.actualizarClase(20L, request);
+
+        assertEquals("Yoga avanzado", response.getTitulo());
+        assertEquals(request.getFechaHoraInicio(), response.getFechaHoraInicio());
+        assertEquals(request.getFechaHoraFin(), response.getFechaHoraFin());
+        assertEquals("Sala B", response.getSala());
+        assertEquals(12, response.getCuposTotales());
+        verify(claseRepository).save(clase);
+    }
+
+    @Test
+    void rechazaActualizarClaseConReservasConfirmadas() {
+        Clase clase = Clase.builder().id(21L).build();
+        ClaseRequest request = new ClaseRequest();
+        request.setTitulo("Yoga");
+        request.setCategoria("Mente");
+        request.setFechaHoraInicio(LocalDateTime.now().plusDays(3));
+        request.setFechaHoraFin(LocalDateTime.now().plusDays(3).plusHours(1));
+        request.setCuposTotales(10);
+
+        when(claseRepository.findById(21L)).thenReturn(Optional.of(clase));
+        when(reservaRepository.countByClase_IdAndEstado(21L, "CONFIRMADA")).thenReturn(1L);
+
+        IllegalArgumentException error = assertThrows(
+                IllegalArgumentException.class,
+                () -> claseService.actualizarClase(21L, request));
+
+        assertTrue(error.getMessage().contains("clientes inscritos"));
+        verify(claseRepository, never()).save(clase);
+    }
+
+    @Test
+    void eliminaClaseSinReservasConfirmadasYLimpiaElHistorialAsociado() {
+        Clase clase = Clase.builder().id(22L).build();
+        when(claseRepository.findById(22L)).thenReturn(Optional.of(clase));
+        when(reservaRepository.countByClase_IdAndEstado(22L, "CONFIRMADA")).thenReturn(0L);
+
+        claseService.eliminarClase(22L);
+
+        var orden = inOrder(prediccionNoShowRepository, reservaRepository, claseRepository);
+        orden.verify(prediccionNoShowRepository).deleteByClaseId(22L);
+        orden.verify(reservaRepository).deleteByClaseId(22L);
+        orden.verify(claseRepository).delete(clase);
+    }
+
+    @Test
+    void rechazaEliminarClaseConReservasConfirmadas() {
+        Clase clase = Clase.builder().id(23L).build();
+        when(claseRepository.findById(23L)).thenReturn(Optional.of(clase));
+        when(reservaRepository.countByClase_IdAndEstado(23L, "CONFIRMADA")).thenReturn(1L);
+
+        IllegalArgumentException error = assertThrows(
+                IllegalArgumentException.class,
+                () -> claseService.eliminarClase(23L));
+
+        assertTrue(error.getMessage().contains("clientes inscritos"));
+        verify(prediccionNoShowRepository, never()).deleteByClaseId(23L);
+        verify(reservaRepository, never()).deleteByClaseId(23L);
+        verify(claseRepository, never()).delete(clase);
+    }
 
     @Test
     void resumeInscritosYCuentaComoFaltaProbableSoloElRiesgoAlto() {

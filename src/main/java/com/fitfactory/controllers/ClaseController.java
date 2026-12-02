@@ -55,6 +55,25 @@ public class ClaseController {
         return ResponseEntity.ok(response);
     }
 
+    @Operation(summary = "Actualizar clase sin inscritos",
+            description = "Permite editar una clase únicamente cuando no tiene reservas confirmadas.")
+    @PutMapping("/{claseId}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'ENTRENADOR')")
+    public ResponseEntity<ClaseResponse> actualizarClase(
+            @PathVariable Long claseId,
+            @Valid @RequestBody ClaseRequest request) {
+        return ResponseEntity.ok(claseService.actualizarClase(claseId, request));
+    }
+
+    @Operation(summary = "Eliminar clase sin inscritos",
+            description = "Elimina la clase y su historial de reservas únicamente si no tiene reservas confirmadas.")
+    @DeleteMapping("/{claseId}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'ENTRENADOR')")
+    public ResponseEntity<Void> eliminarClase(@PathVariable Long claseId) {
+        claseService.eliminarClase(claseId);
+        return ResponseEntity.noContent().build();
+    }
+
     @Operation(summary = "Resumen de riesgo no-show por clase",
             description = "Retorna inscritos confirmados y el conteo por riesgo para el panel administrativo.")
     @GetMapping("/{claseId}/resumen-no-show")

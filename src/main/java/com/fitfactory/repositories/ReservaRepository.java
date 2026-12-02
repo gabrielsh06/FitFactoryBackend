@@ -2,6 +2,7 @@ package com.fitfactory.repositories;
 
 import com.fitfactory.models.Reserva;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -22,6 +23,10 @@ public interface ReservaRepository extends JpaRepository<Reserva, Long> {
     List<Reserva> findConfirmadasByClaseIdWithUsuario(@Param("claseId") Long claseId);
 
     long countByClase_IdAndEstado(Long claseId, String estado);
+
+    @Modifying
+    @Query("DELETE FROM Reserva r WHERE r.clase.id = :claseId")
+    int deleteByClaseId(@Param("claseId") Long claseId);
 
     Optional<Reserva> findByUsuarioIdAndClaseId(Long usuarioId, Long claseId);
 

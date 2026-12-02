@@ -16,6 +16,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.Comparator;
@@ -57,6 +58,44 @@ public class ClaseService {
 
         claseRepository.save(clase);
         return mapToClaseResponse(clase, false);
+    }
+
+    @Transactional
+    public ClaseResponse actualizarClase(Long claseId, ClaseRequest request) {
+        Clase clase = claseRepository.findById(claseId)
+                .orElseThrow(() -> new IllegalArgumentException("Clase no encontrada"));
+
+        if (reservaRepository.countByClase_IdAndEstado(claseId, "CONFIRMADA") > 0) {
+            throw new IllegalArgumentException("No se puede editar una clase que ya tiene clientes inscritos.");
+        }
+
+        if (request.getFechaHoraInicio().isAfter(request.getFechaHoraFin())) {
+            throw new IllegalArgumentException("La fecha de inicio debe ser anterior a la fecha de fin");
+        }
+
+        clase.setTitulo(request.getTitulo());
+        clase.setCategoria(request.getCategoria());
+        clase.setFechaHoraInicio(request.getFechaHoraInicio());
+        clase.setFechaHoraFin(request.getFechaHoraFin());
+        clase.setSala(request.getSala());
+        clase.setCuposTotales(request.getCuposTotales());
+
+        claseRepository.save(clase);
+        return mapToClaseResponse(clase, false);
+    }
+
+    @Transactional
+    public void eliminarClase(Long claseId) {
+        Clase clase = claseRepository.findById(claseId)
+                .orElseThrow(() -> new IllegalArgumentException("Clase no encontrada"));
+
+        if (reservaRepository.countByClase_IdAndEstado(claseId, "CONFIRMADA") > 0) {
+            throw new IllegalArgumentException("No se puede eliminar una clase que ya tiene clientes inscritos.");
+        }
+
+        prediccionNoShowRepository.deleteByClaseId(claseId);
+        reservaRepository.deleteByClaseId(claseId);
+        claseRepository.delete(clase);
     }
 
     public ClaseNoShowResumenResponse obtenerResumenNoShow(Long claseId) {
