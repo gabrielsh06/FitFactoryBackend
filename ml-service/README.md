@@ -33,8 +33,11 @@ Configura `NO_SHOW_ML_URL` en Spring Boot con la URL accesible desde el backend
 si ambos contenedores comparten una red Docker).
 
 Las categorías de clase deben coincidir con las cuatro etiquetas que espera el
-modelo. Si el servicio no está disponible o rechaza los datos, el backend guarda
-un resultado de contingencia con riesgo `MEDIO` y `prediccionFallback: true`.
+modelo. El backend traduce las categorías del formulario antes de consultar el
+modelo: `Funcional` a `Funcional / HIIT`, `Cardio` a `Spinning`, `Fuerza` a
+`Cross Training` y `Mente` a `Yoga Flow`. Si el servicio no está disponible o
+rechaza los datos, el backend guarda un resultado de contingencia con riesgo
+`MEDIO` y `prediccionFallback: true`.
 En esa contingencia `prob_noshow` se guarda como `0.43` (el umbral, no una
 probabilidad calculada) y `prediccion_asistio` como `0`.
 

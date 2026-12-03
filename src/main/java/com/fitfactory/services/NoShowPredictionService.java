@@ -75,9 +75,19 @@ public class NoShowPredictionService {
                 reserva.getId(),
                 nombreDia(inicioClase.getDayOfWeek()),
                 inicioClase.getHour(),
-                clase.getCategoria(),
+                tipoClaseModelo(clase.getCategoria()),
                 antiguedadDias,
                 horasAnticipacion);
+    }
+
+    private String tipoClaseModelo(String categoria) {
+        return switch (categoria) {
+            case "Funcional" -> "Funcional / HIIT";
+            case "Cardio" -> "Spinning";
+            case "Fuerza" -> "Cross Training";
+            case "Mente" -> "Yoga Flow";
+            default -> categoria;
+        };
     }
 
     private String nombreDia(DayOfWeek dia) {
