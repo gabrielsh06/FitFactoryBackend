@@ -50,8 +50,12 @@ public class ClaseController {
     @PostMapping
     @PreAuthorize("hasAnyRole('ADMIN', 'ENTRENADOR')")
     public ResponseEntity<ClaseResponse> crearClase(@Valid @RequestBody ClaseRequest request) {
-        UserDetailsImpl userDetails = (UserDetailsImpl) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
-        ClaseResponse response = claseService.crearClase(request, userDetails.getId());
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        UserDetailsImpl userDetails = (UserDetailsImpl) authentication.getPrincipal();
+        Long entrenadorId = esAdministrador(authentication) && request.getEntrenadorId() != null
+                ? request.getEntrenadorId()
+                : userDetails.getId();
+        ClaseResponse response = claseService.crearClase(request, entrenadorId);
         return ResponseEntity.ok(response);
     }
 
@@ -62,7 +66,9 @@ public class ClaseController {
     public ResponseEntity<ClaseResponse> actualizarClase(
             @PathVariable Long claseId,
             @Valid @RequestBody ClaseRequest request) {
-        return ResponseEntity.ok(claseService.actualizarClase(claseId, request));
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        Long entrenadorId = esAdministrador(authentication) ? request.getEntrenadorId() : null;
+        return ResponseEntity.ok(claseService.actualizarClase(claseId, request, entrenadorId));
     }
 
     @Operation(summary = "Eliminar clase sin inscritos",
@@ -88,5 +94,10 @@ public class ClaseController {
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<List<ClienteNoShowDetalleResponse>> obtenerClientesNoShow(@PathVariable Long claseId) {
         return ResponseEntity.ok(claseService.obtenerClientesNoShow(claseId));
+    }
+
+    private boolean esAdministrador(Authentication authentication) {
+        return authentication.getAuthorities().stream()
+                .anyMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority()));
     }
 }

@@ -10,6 +10,8 @@ import java.time.LocalDateTime;
 
 @Data
 public class ClaseRequest {
+    private Long entrenadorId;
+
     @NotBlank(message = "El título es obligatorio")
     private String titulo;
     

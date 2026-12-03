@@ -4,7 +4,9 @@ import com.fitfactory.dto.request.ClaseRequest;
 import com.fitfactory.dto.response.ClaseNoShowResumenResponse;
 import com.fitfactory.dto.response.ClienteNoShowDetalleResponse;
 import com.fitfactory.models.Clase;
+import com.fitfactory.models.ERol;
 import com.fitfactory.models.PrediccionNoShow;
+import com.fitfactory.models.Rol;
 import com.fitfactory.models.Reserva;
 import com.fitfactory.models.Usuario;
 import com.fitfactory.repositories.ClaseRepository;
@@ -20,6 +22,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -49,6 +52,46 @@ class ClaseServiceTest {
     private ClaseService claseService;
 
     @Test
+    void creaClaseConElEntrenadorSeleccionado() {
+        Usuario entrenador = Usuario.builder()
+                .id(30L)
+                .nombre("Entrenador")
+                .roles(Set.of(Rol.builder().nombre(ERol.ROLE_ENTRENADOR).build()))
+                .build();
+        ClaseRequest request = new ClaseRequest();
+        request.setTitulo("Yoga");
+        request.setCategoria("Mente");
+        request.setFechaHoraInicio(LocalDateTime.now().plusDays(1));
+        request.setFechaHoraFin(LocalDateTime.now().plusDays(1).plusHours(1));
+        request.setCuposTotales(10);
+
+        when(usuarioRepository.findById(30L)).thenReturn(Optional.of(entrenador));
+
+        var response = claseService.crearClase(request, 30L);
+
+        assertEquals(30L, response.getEntrenadorId());
+        assertEquals("Entrenador", response.getNombreEntrenador());
+        verify(claseRepository).save(org.mockito.ArgumentMatchers.any(Clase.class));
+    }
+
+    @Test
+    void rechazaAsignarUnaClaseAUnUsuarioSinRolDeEntrenadorNiAdmin() {
+        Usuario cliente = Usuario.builder()
+                .id(31L)
+                .nombre("Cliente")
+                .roles(Set.of(Rol.builder().nombre(ERol.ROLE_CLIENTE).build()))
+                .build();
+        ClaseRequest request = new ClaseRequest();
+        request.setFechaHoraInicio(LocalDateTime.now().plusDays(1));
+        request.setFechaHoraFin(LocalDateTime.now().plusDays(1).plusHours(1));
+
+        when(usuarioRepository.findById(31L)).thenReturn(Optional.of(cliente));
+
+        assertThrows(IllegalArgumentException.class, () -> claseService.crearClase(request, 31L));
+        verify(claseRepository, never()).save(org.mockito.ArgumentMatchers.any(Clase.class));
+    }
+
+    @Test
     void actualizaClaseSinReservasConfirmadas() {
         Usuario entrenador = Usuario.builder().id(1L).nombre("Entrenador").build();
         Clase clase = Clase.builder()
@@ -73,7 +116,7 @@ class ClaseServiceTest {
         when(claseRepository.findById(20L)).thenReturn(Optional.of(clase));
         when(reservaRepository.countByClase_IdAndEstado(20L, "CONFIRMADA")).thenReturn(0L);
 
-        var response = claseService.actualizarClase(20L, request);
+        var response = claseService.actualizarClase(20L, request, null);
 
         assertEquals("Yoga avanzado", response.getTitulo());
         assertEquals(request.getFechaHoraInicio(), response.getFechaHoraInicio());
@@ -98,7 +141,7 @@ class ClaseServiceTest {
 
         IllegalArgumentException error = assertThrows(
                 IllegalArgumentException.class,
-                () -> claseService.actualizarClase(21L, request));
+                () -> claseService.actualizarClase(21L, request, null));
 
         assertTrue(error.getMessage().contains("clientes inscritos"));
         verify(claseRepository, never()).save(clase);

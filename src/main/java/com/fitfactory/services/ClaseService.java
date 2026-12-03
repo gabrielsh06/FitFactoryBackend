@@ -5,6 +5,7 @@ import com.fitfactory.dto.response.ClaseNoShowResumenResponse;
 import com.fitfactory.dto.response.ClienteNoShowDetalleResponse;
 import com.fitfactory.dto.response.ClaseResponse;
 import com.fitfactory.models.Clase;
+import com.fitfactory.models.ERol;
 import com.fitfactory.models.PrediccionNoShow;
 import com.fitfactory.models.Reserva;
 import com.fitfactory.models.Usuario;
@@ -38,8 +39,7 @@ public class ClaseService {
     private PrediccionNoShowRepository prediccionNoShowRepository;
 
     public ClaseResponse crearClase(ClaseRequest request, Long entrenadorId) {
-        Usuario entrenador = usuarioRepository.findById(entrenadorId)
-                .orElseThrow(() -> new IllegalArgumentException("Entrenador no encontrado"));
+        Usuario entrenador = obtenerEntrenador(entrenadorId);
 
         if (request.getFechaHoraInicio().isAfter(request.getFechaHoraFin())) {
             throw new IllegalArgumentException("La fecha de inicio debe ser anterior a la fecha de fin");
@@ -61,7 +61,7 @@ public class ClaseService {
     }
 
     @Transactional
-    public ClaseResponse actualizarClase(Long claseId, ClaseRequest request) {
+    public ClaseResponse actualizarClase(Long claseId, ClaseRequest request, Long entrenadorId) {
         Clase clase = claseRepository.findById(claseId)
                 .orElseThrow(() -> new IllegalArgumentException("Clase no encontrada"));
 
@@ -79,9 +79,24 @@ public class ClaseService {
         clase.setFechaHoraFin(request.getFechaHoraFin());
         clase.setSala(request.getSala());
         clase.setCuposTotales(request.getCuposTotales());
+        if (entrenadorId != null) {
+            clase.setEntrenador(obtenerEntrenador(entrenadorId));
+        }
 
         claseRepository.save(clase);
         return mapToClaseResponse(clase, false);
+    }
+
+    private Usuario obtenerEntrenador(Long entrenadorId) {
+        Usuario entrenador = usuarioRepository.findById(entrenadorId)
+                .orElseThrow(() -> new IllegalArgumentException("Entrenador no encontrado"));
+
+        boolean esEntrenadorOAdmin = entrenador.getRoles().stream()
+                .anyMatch(rol -> rol.getNombre() == ERol.ROLE_ENTRENADOR || rol.getNombre() == ERol.ROLE_ADMIN);
+        if (!esEntrenadorOAdmin) {
+            throw new IllegalArgumentException("El usuario seleccionado no es entrenador ni administrador");
+        }
+        return entrenador;
     }
 
     @Transactional
@@ -204,6 +219,7 @@ public class ClaseService {
                 .cuposTotales(clase.getCuposTotales())
                 .cuposOcupados(clase.getCuposOcupados())
                 .cuposDisponibles(clase.getCuposTotales() - clase.getCuposOcupados())
+                .entrenadorId(clase.getEntrenador().getId())
                 .nombreEntrenador(clase.getEntrenador().getNombre())
                 .reservadaPorMi(reservadaPorMi)
                 .build();

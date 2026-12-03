@@ -17,6 +17,7 @@ public class ClaseResponse {
     private Integer cuposTotales;
     private Integer cuposOcupados;
     private Integer cuposDisponibles;
+    private Long entrenadorId;
     private String nombreEntrenador;
     private Boolean reservadaPorMi;
 }
